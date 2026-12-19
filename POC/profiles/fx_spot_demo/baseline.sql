@@ -1,0 +1,1 @@
+SELECT trade_key,version_no,direction AS side,principal AS amount,CONVERT(varchar(32),price) AS rate FROM #trades WHERE window_name=? AND business_date=? AND ({keys}) AND trade_key NOT IN ('0002','0006')

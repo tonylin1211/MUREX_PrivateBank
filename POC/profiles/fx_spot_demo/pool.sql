@@ -1,0 +1,1 @@
+SELECT TOP ({limit}) trade_key,version_no,pair,direction,priority,product,auth,perspective,settle,band,amount_ref,rate_ref FROM #trades WHERE window_name=? AND business_date=? ORDER BY priority,trade_key,version_no

@@ -1,0 +1,13 @@
+var/
+__pycache__/
+*.pyc
+.venv/
+build/
+*.egg-info/
+mse-login
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.db
