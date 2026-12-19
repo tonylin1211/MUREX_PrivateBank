@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 from mse.source.reader import Waiting
 
 
+# 同一輸出目錄一次只允許一個作業，鎖已被持有時立即回報 BUSY。
 @contextmanager
 def locked(root):
     root.mkdir(exist_ok=True, parents=True)
@@ -18,6 +19,7 @@ def locked(root):
         yield
 
 
+# 先在同一目錄寫完暫存檔再原子替換，避免中途失敗留下截斷的版本索引。
 def remember(path, version):
     with NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as tmp:
         tmp.write(version)

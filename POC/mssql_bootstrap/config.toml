@@ -1,0 +1,9 @@
+# 管理端連線目標。兩個專用庫可由安裝程式建立，登入資訊另由環境提供。
+host = "127.0.0.1"
+port = 1433
+timeout_seconds = 30
+tools_database = "MSE_Tools"
+dictionary_database = "MSE_Dictionary"
+# 相對路徑以安裝包目錄為準，保存期限只套用於部署日誌。
+log_directory = "var/logs"
+log_retention_days = 90

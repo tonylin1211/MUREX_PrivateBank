@@ -1,9 +1,11 @@
+# 每次連線在 tempdb 建立兩個時窗的暫存資料，預期筆數為兩者合計。
 demo_expected_rows=160
 demo_date="2026-12-18"
 driver="pymssql"
 host="127.0.0.1"
 port=1433
 database="tempdb"
+# 穩定讀取須由來源保證。參考版 SQL 通過審核後才可更新核准摘要。
 approved_stable_read=true
 approved_hash="f7e65442fc2f4290d7f1bc7e0a9263a4267c82cb8774f8c2d4ef661f39502b48"
 output="var/mssql"
@@ -11,12 +13,14 @@ timeout_seconds=30
 log_retention_days=90
 retries=1
 retry_seconds=2
+# 依序限制候選母體、抽樣交易版本及單次明細查詢筆數。
 pool_limit=500
 sample_limit=40
 row_limit=500
 min_per_class=3
 max_examples=3
 seed="trial_01"
+# 依幣別組合與方向聯合分層，預期清單另含刻意缺少的幣別組合。
 strata=["pair","direction"]
 expected={direction=["BUY","SELL"],pair=["EURUSD","USDJPY","GBPUSD"]}
 independent_pool=true
@@ -30,6 +34,7 @@ allowed=[{field="rate",when="pair",equals="EURUSD",places=4}]
 intraday=["demo_day"]
 eod=["demo_close"]
 [discovery]
+# hard 必須相同，soft 優先選差異少的配對。保留組按交易根鍵切分。
 hard=["pair","product","auth","perspective"]
 soft=["settle","band"]
 columns=["flag","serial","principal","price","delivery"]

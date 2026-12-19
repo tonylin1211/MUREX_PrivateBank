@@ -1,3 +1,4 @@
+-- 每個時窗、業務日與來源各一列，日終完成時間跨日以測試延遲計算。
 SET NOCOUNT ON;
 CREATE TABLE #feeds (
     window_name varchar(10) NOT NULL, business_date date NOT NULL, feed varchar(32) NOT NULL, batch varchar(16),
@@ -19,6 +20,7 @@ CREATE TABLE #trades (
     principal decimal(18,2), price decimal(18,2), delivery date,
     PRIMARY KEY(window_name,business_date,trade_key,version_no)
 );
+-- 每個時窗產生 80 筆交易版本。前六筆優先抽樣，涵蓋兩版查詢刻意設計的差異。
 WITH numbers AS (
     SELECT 1 AS i UNION ALL SELECT i+1 FROM numbers WHERE i<80
 )

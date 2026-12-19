@@ -1,6 +1,12 @@
 # Murex Schema Explorer POC v0.2.1
 
+初次部署請先閱讀 [環境重建 SOP](mssql_bootstrap/REBUILD_SOP.md)，依現有環境選擇安裝步驟。
+
 以一筆交易版本一列的 FX Spot 為範圍。所有示範表、資料、時間、代碼及 SQL 都是合成的。原始設計見 [可行性文件](Murex_TSP_POC_Feasibility_v0.2.1.md)。
+
+## 永久資料庫安裝
+
+請參閱 [獨立 MSSQL 安裝指南](mssql_bootstrap/README.md)。工具庫與字典庫可在空白 SQL Server 上建立，與下方暫存表示範分開執行。
 
 ## 在 POC 目錄執行
 

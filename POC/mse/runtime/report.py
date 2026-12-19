@@ -2,6 +2,7 @@
 from html import escape
 
 
+# 遞迴排版巢狀統計，將未知值與空集合分開顯示。
 def render(value):
     if isinstance(value, dict) and value:
         rows = "".join(
@@ -11,6 +12,7 @@ def render(value):
         return f"<table>{rows}</table>"
     if isinstance(value, list) and value:
         if all(isinstance(r, dict) for r in value):
+            # 候選項可能有不同評分欄位，依首次出現順序彙整所有欄名。
             fields = list(dict.fromkeys(k for row in value for k in row))
             head = "".join(f"<th>{escape(k)}</th>" for k in fields)
             body = "".join(
@@ -26,6 +28,7 @@ def render(value):
     return escape(str(value))
 
 
+# 從已序列化的報告產生離線頁面，保留抽樣範圍及識別碼以便對照 JSON。
 def page_for(report):
     summary = report["summary"]
     heading = escape(f'{summary["profile"]} · {summary["business_date"]} · {summary["window"]}')

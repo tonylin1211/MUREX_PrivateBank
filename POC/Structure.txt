@@ -1,5 +1,6 @@
 
 POC/
+├── mssql_bootstrap/         # 獨立建庫、建表及字典初始化
 ├── mse/
 │   ├── __main__.py          # 程式進入點
 │   ├── source/
@@ -23,6 +24,7 @@ POC/
 │       ├── candidate.sql
 │       └── raw.sql
 ├── tests/
+│   ├── test_bootstrap.py
 │   └── test_workflow.py
 ├── scripts/mssql/
 │   ├── install.sh

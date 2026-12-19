@@ -1,3 +1,4 @@
+# 協調一次分析的設定檢查、版本判斷、抽樣、比對與報告發布。
 import hashlib
 from mse.runtime.report import page_for
 import json
@@ -16,12 +17,14 @@ from mse.analysis.sample import sample
 from mse.source.reader import Blocked, Waiting, Reader, connect, digest
 
 
+# 引擎識別碼涵蓋套件下的 Python 與 SQL 原始檔，註解異動也會觸發重算。
 def engine_version():
     package = Path(__file__).resolve().parents[1]
     return digest({str(p.relative_to(package)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in package.rglob("*") if p.suffix in {".py", ".sql"}})
 
 
+# 以日誌檔名上的本機日期計算保留天數，清理失敗記錄警告並繼續分析。
 def setup(c):
     root = Path(c["output"])
     logs = root/"logs"
@@ -39,6 +42,7 @@ def setup(c):
     return root
 
 
+# 在輸出目錄下暫存兩份報告，回讀驗證後整個目錄一起改名，避免讀到半成品。
 def publish(root, token, report):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         folder = Path(tmp)
@@ -53,6 +57,7 @@ def publish(root, token, report):
         folder.rename(root/token)
 
 
+# 探索只提供候選。回歸僅有預期差異或容許誤差時，仍可判為樣本相符。
 def analyze(reader, c, args, aliases, selected):
     if args.mode == "discover":
         raw = reader.query("raw",selected)[1]
@@ -63,12 +68,14 @@ def analyze(reader, c, args, aliases, selected):
     return ("DIFFERENCES" if unexpected else "MATCH_ON_SAMPLE"), issues
 
 
+# 一次嘗試使用一條連線，回傳作業狀態、業務結果及報告位置。
 def execute(args,c,sql,root):
     start = time.monotonic()
     with closing(connect(c)) as db:
         reader = Reader(db,c,sql,args)
         versions = reader.versions()
         hashes = {name:hashlib.sha256(stmt.encode()).hexdigest() for name,stmt in sql.items()}
+        # 將主檔版本獨立保存，才能在交易版本不變時辨識主檔更新。
         trade_versions = [{k:v for k,v in row.items() if k!="static_version"} for row in versions]
         series = digest([vars(args),c,hashes,trade_versions,engine_version()])
         static = digest([r.get("static_version") for r in versions])
@@ -76,6 +83,7 @@ def execute(args,c,sql,root):
         previous = ref.read_text() if ref.exists() else None
         token = digest([series,static])
         folder = root/token
+        # 重用前檢查兩份報告與識別碼。損壞時保留現場，避免覆寫排查證據。
         if folder.exists():
             payload = (folder/"report.json").read_text(encoding="utf8")
             page = (folder/"report.html").read_text(encoding="utf8")
@@ -91,7 +99,9 @@ def execute(args,c,sql,root):
             pool = reader.query("pool")[1]
             bounded = pool[:c["pool_limit"]]
             selected,gaps = sample(bounded,c)
+            # 依樣本順序建立本次報告的交易別名，跨樣本不可直接用別名對帳。
             aliases = {k:f"T{i:03}" for i,k in enumerate(selected,1)}
+            # 分析後再查一次來源版本。若期間切批，放棄本次結果，避免發布混批報告。
             result,details = analyze(reader,c,args,aliases,selected)
             if reader.versions()!=versions:
                 raise Waiting("VERSION_CHANGED")
@@ -120,10 +130,12 @@ def execute(args,c,sql,root):
             report = dict(id=token,status=status,result=result,scope="SAMPLE_ONLY",
                           summary=summary,coverage=gaps,details=details,next_action=action[result])
             publish(root,token,report)
+        # 報告發布或驗證成功後才更新索引，中途失敗可由下次執行補登。
         remember(ref, static)
         return dict(status=status,result=result,report=str(folder/"report.json"))
 
 
+# 先驗證設定與 SQL，再取得輸出目錄鎖。所有重試都在同一把鎖內。
 def run(args):
     directory = Path("profiles")/args.profile
     c = tomllib.loads((directory/"config.toml").read_text(encoding="utf8"))
@@ -148,6 +160,7 @@ def run(args):
     if c["driver"]=="odbc":
         if "demo_date" in c or not c.get("dsn") or ";" in c["dsn"]:
             raise Blocked("INVALID_ODBC_CONFIG")
+    # 核准摘要比對的是去除首尾空白後的 SQL，修改內文註解也會影響核准狀態。
     if "baseline" in sql and hashlib.sha256(sql["baseline"].encode()).hexdigest() != c.get("approved_hash"):
         raise Blocked("UNAPPROVED_BASELINE")
     for stmt in sql.values():
@@ -158,6 +171,7 @@ def run(args):
             try:
                 return execute(args,c,sql,root)
             except Exception as e:
+                # 只對列出的驅動連線或逾時錯誤重做整輪讀取，避免沿用中斷的工作階段。
                 transient = {"pyodbc": ("08S01","HYT00","HYT01","08001"),
                              "pymssql": (20003,20006,20017)}
                 codes = transient.get(type(e).__module__.split(".")[0], ())

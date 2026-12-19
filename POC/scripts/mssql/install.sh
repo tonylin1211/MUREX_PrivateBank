@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 僅供本機開發測試。可安裝 Docker、下載映像並建立永久資料卷，重跑前先確認既有資源。
 set -Eeuo pipefail
 umask 077
 cd "$(dirname "$0")"
@@ -27,11 +28,13 @@ if ! docker info >/dev/null 2>&1; then
     engine=(sudo docker)
 fi
 server() { "${engine[@]}" "$@"; }
+# 確認目前操作的是本機引擎，避免在遠端 Docker 主機建立資源。
 case "$(server context inspect --format '{{.Endpoints.docker.Host}}')" in
     unix://*) ;;
     *) log '僅允許本機 Docker'; exit 1 ;;
 esac
 if [[ -n ${DOCKER_HOST:-} && $DOCKER_HOST != unix://* ]]; then log '請先切回本機 Docker'; exit 1; fi
+# 同名容器或資料卷可能包含既有資料，任一存在即停止。
 if server container inspect "$NAME" >/dev/null 2>&1; then
     log "已有同名容器 $NAME，未覆寫"
     exit 1
@@ -60,6 +63,7 @@ server run -d --name "$NAME" --restart unless-stopped \
     -p "127.0.0.1:$PORT:1433" -v "$VOLUME:/var/opt/mssql" \
     --log-driver json-file --log-opt max-size="$LOG_SIZE" --log-opt max-file="$LOG_FILES" \
     -e ACCEPT_EULA=Y -e MSSQL_PID="$EDITION" -e MSSQL_SA_PASSWORD "$IMAGE"
+# 容器啟動不代表資料庫已可登入，以實際查詢成功作為就緒條件。
 deadline=$((SECONDS + WAIT_SECONDS))
 while (( SECONDS < deadline )); do
     if server exec -e SQLCMDPASSWORD "$NAME" /opt/mssql-tools18/bin/sqlcmd \
